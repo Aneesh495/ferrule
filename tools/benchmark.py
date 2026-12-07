@@ -16,7 +16,7 @@ def bench_optical_physics(iterations: int = 10000):
         gsnr = OpticalPhysicsBridge.evaluate_gsnr_db(1400.0, 18, 4, 0.0)
     elapsed = time.perf_counter() - start
     rate = iterations / elapsed
-    print(f"  + Optical Impairment / GN-Model Throughput: {rate:10.1f} evals/sec ({elapsed*1000/iterations:.3f} us/eval)")
+    print(f"  + Optical Impairment / GN-Model Throughput: {rate:10.1f} evals/sec ({elapsed * 1_000_000 / iterations:.3f} us/eval)")
 
 def bench_rmsa_selection(iterations: int = 5000):
     start = time.perf_counter()
@@ -25,7 +25,7 @@ def bench_rmsa_selection(iterations: int = 5000):
         slots = ModulationBridge.required_slots(400.0, mod or "DP-QPSK")
     elapsed = time.perf_counter() - start
     rate = iterations / elapsed
-    print(f"  + Modulation & Spectrum Allocation Rate:    {rate:10.1f} solves/sec ({elapsed*1000/iterations:.3f} us/solve)")
+    print(f"  + Modulation & Spectrum Allocation Rate:    {rate:10.1f} solves/sec ({elapsed * 1_000_000 / iterations:.3f} us/solve)")
 
 def main():
     print("=" * 70)
