@@ -7,6 +7,7 @@ import sys
 import os
 import json
 import argparse
+import math
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -14,6 +15,18 @@ from typing import List, Dict, Any
 
 from engine.bridge import OpticalPhysicsBridge, ModulationBridge
 from tools.visualizer import TerminalVisualizer
+
+def request_count(value: str) -> int:
+    count = int(value)
+    if count <= 0:
+        raise argparse.ArgumentTypeError("must be a positive request count")
+    return count
+
+def offered_load(value: str) -> float:
+    load = float(value)
+    if not math.isfinite(load) or load < 0:
+        raise argparse.ArgumentTypeError("must be a finite, non-negative load")
+    return load
 
 def load_topology(path: str) -> Dict[str, Any]:
     with open(path, 'r') as f:
@@ -117,8 +130,8 @@ def main():
     # simulate
     p_sim = subparsers.add_parser("simulate", help="Run dynamic traffic simulation")
     p_sim.add_argument("--topology", default="data/nsfnet.json")
-    p_sim.add_argument("--load", type=float, default=65.0)
-    p_sim.add_argument("--requests", type=int, default=1000)
+    p_sim.add_argument("--load", type=offered_load, default=65.0)
+    p_sim.add_argument("--requests", type=request_count, default=1000)
 
     # defrag
     subparsers.add_parser("defrag", help="Plan hitless spectrum defragmentation")
