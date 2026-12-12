@@ -8,6 +8,7 @@ import os
 import json
 import argparse
 import math
+from pathlib import Path
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -15,6 +16,8 @@ from typing import List, Dict, Any
 
 from engine.bridge import OpticalPhysicsBridge, ModulationBridge
 from tools.visualizer import TerminalVisualizer
+
+DEFAULT_TOPOLOGY = Path(__file__).resolve().parents[1] / "data" / "nsfnet.json"
 
 def request_count(value: str) -> int:
     count = int(value)
@@ -121,7 +124,7 @@ def main():
 
     # route
     p_route = subparsers.add_parser("route", help="Compute impairment-aware RMSA lightpath")
-    p_route.add_argument("--topology", default="data/nsfnet.json")
+    p_route.add_argument("--topology", default=DEFAULT_TOPOLOGY)
     p_route.add_argument("--source", default="SEA")
     p_route.add_argument("--target", default="DEN")
     p_route.add_argument("--bitrate", type=float, default=200.0)
@@ -129,7 +132,7 @@ def main():
 
     # simulate
     p_sim = subparsers.add_parser("simulate", help="Run dynamic traffic simulation")
-    p_sim.add_argument("--topology", default="data/nsfnet.json")
+    p_sim.add_argument("--topology", default=DEFAULT_TOPOLOGY)
     p_sim.add_argument("--load", type=offered_load, default=65.0)
     p_sim.add_argument("--requests", type=request_count, default=1000)
 
@@ -144,7 +147,7 @@ def main():
 
     # topology
     p_topo = subparsers.add_parser("topology", help="Display topology details")
-    p_topo.add_argument("--topology", default="data/nsfnet.json")
+    p_topo.add_argument("--topology", default=DEFAULT_TOPOLOGY)
 
     args = parser.parse_args()
     if not args.command:
