@@ -63,3 +63,30 @@ class CliPathsTest(unittest.TestCase):
         self.assertEqual(output.returncode, 0, output.stderr)
         self.assertIn("(80.5 Gbps)", output.stdout)
         self.assertIn("800.0 km", output.stdout)
+
+    def test_route_uses_weighted_topology_instead_of_inventing_a_distance(self):
+        with tempfile.TemporaryDirectory() as work:
+            Path(work, "mine.json").write_text(
+                '{"nodes":[{"id":"A"},{"id":"B"},{"id":"C"},{"id":"D"}],'
+                '"links":[{"src":"A","tgt":"B","length_km":100},'
+                '{"src":"C","tgt":"B","length_km":125},'
+                '{"src":"A","tgt":"C","length_km":900}]}', encoding="utf-8"
+            )
+            def route(src, tgt):
+                return subprocess.run(
+                    [sys.executable, str(CLI), "route", "--topology", "mine.json",
+                     "--source", src, "--target", tgt],
+                    cwd=work, capture_output=True, text=True, check=False,
+                )
+            success = route("A", "C")
+            self.assertEqual(success.returncode, 0, success.stderr)
+            self.assertIn("A -> B -> C", success.stdout)
+            self.assertIn("225.0 km", success.stdout)
+            self.assertNotIn("(verified)", success.stdout)
+            for src, tgt, error in [("A", "D", "No route from A to D"),
+                                    ("A", "MISSING", "Unknown topology node: MISSING")]:
+                with self.subTest(src=src, tgt=tgt):
+                    result = route(src, tgt)
+                    self.assertEqual(result.returncode, 2, result.stdout)
+                    self.assertIn(error, result.stderr)
+                    self.assertEqual(result.stdout, "")
