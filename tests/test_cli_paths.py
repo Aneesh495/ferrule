@@ -32,3 +32,34 @@ class CliPathsTest(unittest.TestCase):
             )
         self.assertEqual(output.returncode, 0, output.stderr)
         self.assertIn("Custom network", output.stdout)
+
+    def test_route_validates_numeric_inputs_before_model_execution(self):
+        with tempfile.TemporaryDirectory() as work:
+            for flag, value, diagnostic in (
+                ("--bitrate", "0", "must be a finite, positive bitrate"),
+                ("--bitrate", "-2", "must be a finite, positive bitrate"),
+                ("--bitrate", "nan", "must be a finite, positive bitrate"),
+                ("--bitrate", "inf", "must be a finite, positive bitrate"),
+                ("--power", "nan", "must be a finite optical power"),
+                ("--power", "inf", "must be a finite optical power"),
+            ):
+                with self.subTest(flag=flag, value=value):
+                    output = subprocess.run(
+                        [sys.executable, str(CLI), "route", f"{flag}={value}"],
+                        cwd=work, capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(output.returncode, 2, output.stdout + output.stderr)
+                    self.assertIn(diagnostic, output.stderr)
+                    self.assertNotIn("Traceback", output.stderr)
+                    self.assertEqual(output.stdout, "")
+
+    def test_route_accepts_fractional_bitrate_and_negative_dbm(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = subprocess.run(
+                [sys.executable, str(CLI), "route", "--source", "SEA", "--target", "SCL",
+                 "--bitrate=80.5", "--power=-2.25"],
+                cwd=work, capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(output.returncode, 0, output.stderr)
+        self.assertIn("(80.5 Gbps)", output.stdout)
+        self.assertIn("800.0 km", output.stdout)
