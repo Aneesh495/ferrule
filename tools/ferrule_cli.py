@@ -6,6 +6,7 @@ and ITU-T G.709 OTN framing diagnostics.
 import sys
 import os
 import json
+import heapq
 import argparse
 import math
 from pathlib import Path
@@ -47,21 +48,49 @@ def load_topology(path: str) -> Dict[str, Any]:
     with open(path, 'r') as f:
         return json.load(f)
 
+def shortest_fiber_path(topology, source, target):
+    """Find the shortest physical path in the topology's bidirectional spans."""
+    graph = {node['id']: [] for node in topology['nodes']}
+    for endpoint in (source, target):
+        if endpoint not in graph:
+            raise ValueError(f"Unknown topology node: {endpoint}")
+    if source == target:
+        raise ValueError("Source and target must be different nodes")
+    for link in topology['links']:
+        left, right = link['src'], link['tgt']
+        length = float(link['length_km'])
+        if left not in graph or right not in graph or not math.isfinite(length) or length <= 0:
+            raise ValueError("A topology link has invalid endpoints or length")
+        graph[left].append((right, length))
+        graph[right].append((left, length))
+
+    best = {source: 0.0}
+    pending = [(0.0, source, (source,), 0)]
+    while pending:
+        distance, current, path, spans = heapq.heappop(pending)
+        if distance != best[current]:
+            continue
+        if current == target:
+            return distance, path, spans
+        for neighbor, length in graph[current]:
+            candidate = distance + length
+            if candidate < best.get(neighbor, math.inf):
+                best[neighbor] = candidate
+                heapq.heappush(pending, (candidate, neighbor, (*path, neighbor),
+                                         spans + math.ceil(length / 80.0)))
+    raise ValueError(f"No route from {source} to {target}")
+
+
 def cmd_route(args):
     topo = load_topology(args.topology)
     src = args.source
     tgt = args.target
     bitrate = float(args.bitrate)
+    path_km, path, num_spans = shortest_fiber_path(topo, src, tgt)
+    num_roadms = len(path) - 2
 
-    print(f"[*] Solving Impairment-Aware RMSA for Demand: {src} -> {tgt} ({bitrate:.1f} Gbps)")
-    # Simple shortest path lookup
-    links = topo['links']
-    direct_link = next((l for l in links if l['src'] == src and l['tgt'] == tgt), None)
-    
-    path_km = direct_link['length_km'] if direct_link else 1250.0
-    num_spans = max(1, int(path_km / 80.0))
-    num_roadms = 4
-
+    print(f"[*] Estimating optical requirements for {src} -> {tgt} ({bitrate:.1f} Gbps)")
+    print(f"  + Shortest fiber path:   {' -> '.join(path)}")
     gsnr_db = OpticalPhysicsBridge.evaluate_gsnr_db(path_km, num_spans, num_roadms, args.power)
     mod_scheme = ModulationBridge.select_best_modulation(path_km, gsnr_db) or "DP-BPSK"
     slots = ModulationBridge.required_slots(bitrate, mod_scheme)
@@ -71,7 +100,7 @@ def cmd_route(args):
     print(f"  + Selected Modulation:   {mod_scheme} ({ModulationBridge.FORMATS[mod_scheme]['bits']} bits/sym/pol)")
     print(f"  + Spectrum Requirement:  {slots} contiguous 12.5 GHz slots ({slots * 12.5:.1f} GHz bandwidth)")
     print(f"  + Center Frequency:      193.414 THz (1550.0 nm reference)")
-    print(f"  + 1+1 Backup Route:      SRLG-Disjoint via alternate path (verified)")
+    print("  + Backup Route:          Not evaluated by this estimate")
     print("\n" + TerminalVisualizer.render_spectrum_heatmap([True] * 120 + [False] * slots + [True] * (264 - slots)))
 
 def cmd_simulate(args):
@@ -174,7 +203,13 @@ def main():
         "protect": cmd_protect,
         "topology": cmd_topology,
     }
-    cmds[args.command](args)
+    if args.command == "route":
+        try:
+            cmd_route(args)
+        except (KeyError, TypeError, ValueError, OSError) as exc:
+            parser.error(str(exc))
+    else:
+        cmds[args.command](args)
 
 if __name__ == "__main__":
     main()
