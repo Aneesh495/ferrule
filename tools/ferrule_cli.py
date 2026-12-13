@@ -31,6 +31,18 @@ def offered_load(value: str) -> float:
         raise argparse.ArgumentTypeError("must be a finite, non-negative load")
     return load
 
+def positive_bitrate(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError("must be a finite, positive bitrate")
+    return number
+
+def optical_power(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        raise argparse.ArgumentTypeError("must be a finite optical power")
+    return number
+
 def load_topology(path: str) -> Dict[str, Any]:
     with open(path, 'r') as f:
         return json.load(f)
@@ -127,8 +139,8 @@ def main():
     p_route.add_argument("--topology", default=DEFAULT_TOPOLOGY)
     p_route.add_argument("--source", default="SEA")
     p_route.add_argument("--target", default="DEN")
-    p_route.add_argument("--bitrate", type=float, default=200.0)
-    p_route.add_argument("--power", type=float, default=0.0)
+    p_route.add_argument("--bitrate", type=positive_bitrate, default=200.0)
+    p_route.add_argument("--power", type=optical_power, default=0.0)
 
     # simulate
     p_sim = subparsers.add_parser("simulate", help="Run dynamic traffic simulation")
