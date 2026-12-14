@@ -89,11 +89,17 @@ def cmd_route(args):
     path_km, path, num_spans = shortest_fiber_path(topo, src, tgt)
     num_roadms = len(path) - 2
 
+    gsnr_db = OpticalPhysicsBridge.evaluate_gsnr_db(path_km, num_spans, num_roadms, args.power)
+    mod_scheme = ModulationBridge.select_best_modulation(path_km, gsnr_db)
+    if mod_scheme is None:
+        raise ValueError(
+            f"No feasible modulation for {src} -> {tgt}: "
+            f"{path_km:.1f} km, estimated GSNR {gsnr_db:.2f} dB"
+        )
+    slots = ModulationBridge.required_slots(bitrate, mod_scheme)
+
     print(f"[*] Estimating optical requirements for {src} -> {tgt} ({bitrate:.1f} Gbps)")
     print(f"  + Shortest fiber path:   {' -> '.join(path)}")
-    gsnr_db = OpticalPhysicsBridge.evaluate_gsnr_db(path_km, num_spans, num_roadms, args.power)
-    mod_scheme = ModulationBridge.select_best_modulation(path_km, gsnr_db) or "DP-BPSK"
-    slots = ModulationBridge.required_slots(bitrate, mod_scheme)
 
     print(f"  + Physical Distance:     {path_km:.1f} km across {num_spans} fiber spans")
     print(f"  + Generalized SNR (GSNR): {gsnr_db:.2f} dB (including ROADM filter penalties)")
