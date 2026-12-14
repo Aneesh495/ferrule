@@ -1,5 +1,6 @@
 """Exercise the public CLI from outside the source checkout."""
 
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -90,3 +91,20 @@ class CliPathsTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 2, result.stdout)
                     self.assertIn(error, result.stderr)
                     self.assertEqual(result.stdout, "")
+
+    def test_route_does_not_claim_unreachable_modulation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            (work / "long.json").write_text(json.dumps({
+                "nodes": [{"id": "A"}, {"id": "B"}],
+                "links": [{"src": "A", "tgt": "B", "length_km": 12000}],
+            }), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(CLI), "route", "--topology", "long.json",
+                 "--source", "A", "--target", "B"],
+                cwd=work, capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("No feasible modulation", result.stderr)
+            self.assertIn("12000.0 km", result.stderr)
+            self.assertNotIn("Selected Modulation", result.stdout)
