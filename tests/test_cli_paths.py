@@ -20,7 +20,21 @@ class CliPathsTest(unittest.TestCase):
             )
         self.assertEqual(output.returncode, 0, output.stderr)
         self.assertIn("NSFNET-14", output.stdout)
-        self.assertIn("Total Demands Offered:  3", output.stdout)
+        self.assertRegex(output.stdout, r"Total Demands Offered:\s+3")
+
+    def test_estimate_distinguishes_probability_from_rounded_counts(self):
+        with tempfile.TemporaryDirectory() as work:
+            result = subprocess.run(
+                [sys.executable, str(CLI), "simulate", "--load", "65", "--requests", "3"],
+                cwd=work, capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Analytic traffic estimate", result.stdout)
+        self.assertRegex(result.stdout, r"Model blocking probability:\s+0\.04500")
+        self.assertRegex(result.stdout, r"Estimated blocked requests:\s+0 \(0\.00%\)")
+        self.assertNotIn("Simulation Completed", result.stdout)
+        self.assertNotIn("Mean Service Latency", result.stdout)
+        self.assertNotIn("Max Link Utilization", result.stdout)
 
     def test_explicit_relative_topology_still_uses_caller_directory(self):
         with tempfile.TemporaryDirectory() as work:

@@ -201,12 +201,16 @@ Output:
   Legend: [.] Free  [:] Light Load  [#] Heavy Load  [@] Fully Occupied
 ```
 
-### 2. Dynamic Optical Traffic Simulation
-Simulate 1,000 Poisson call arrival requests under a 65 Erlang load with exponential holding durations:
+### 2. Analytic Optical Traffic Estimate
+Estimate blocking and accepted counts for 1,000 offered requests at 65 Erlangs:
 
 ```bash
 python3 tools/ferrule_cli.py simulate --topology data/nsfnet.json --load 65.0 --requests 1000
 ```
+
+The CLI traffic estimate uses a bounded load heuristic and rounds the estimated
+blocked count down. It does not sample events or measure service latency or link
+utilization.
 
 ### 3. Hitless Spectrum Defragmentation
 Inspect push-pull carrier retuning plans compacting active circuits to eliminate spectral fragmentation:

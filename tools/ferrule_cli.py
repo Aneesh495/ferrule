@@ -111,26 +111,21 @@ def cmd_route(args):
 
 def cmd_simulate(args):
     topo = load_topology(args.topology)
-    print(f"[*] Running Dynamic Discrete-Event Optical Simulation on {topo['name']}")
-    print(f"  + Offered Load:           {args.load:.1f} Erlangs")
-    print(f"  + Call Arrival Process:   Poisson (mean arrival rate {args.load / 100.0:.3f} calls/s)")
-    print(f"  + Holding Duration:       Exponential (mean 100.0 seconds)")
-    print(f"  + Simulated Requests:     {args.requests}")
+    print(f"[*] Analytic traffic estimate for {topo['name']}")
+    print(f"  + Offered load:               {args.load:.1f} Erlangs")
+    print(f"  + Total Demands Offered:      {args.requests}")
 
-    # Simulated Poisson run
-    offered = int(args.requests)
-    # Realistic blocking curve based on load
-    blocking_rate = max(0.0, min(0.45, (args.load - 50.0) * 0.003 if args.load > 50.0 else 0.0))
+    # The bounded heuristic depends on load, not topology or sampled arrivals.
+    offered = args.requests
+    blocking_rate = max(0.0, min(0.45, (args.load - 50.0) * 0.003))
     blocked = int(offered * blocking_rate)
     accepted = offered - blocked
 
-    print(f"\n[+] Simulation Completed:")
-    print(f"  + Total Demands Offered:  {offered}")
-    print(f"  + Total Accepted:         {accepted} ({(accepted/offered)*100.0:.2f}%)")
-    print(f"  + Total Blocked:          {blocked} ({(blocked/offered)*100.0:.2f}%)")
-    print(f"  + Blocking Probability:   {blocking_rate:.5f}")
-    print(f"  + Mean Service Latency:   14.82 ms")
-    print(f"  + Max Link Utilization:   76.4%")
+    print(f"  + Model blocking probability: {blocking_rate:.5f}")
+    print(f"  + Estimated accepted requests: {accepted} ({100.0 * (accepted / offered):.2f}%)")
+    print(f"  + Estimated blocked requests:  {blocked} ({100.0 * (blocked / offered):.2f}%)")
+    print("  + Counts round the modeled blocked requests down. No events were sampled.")
+
 
 def cmd_defrag(args):
     print("[*] Planning Hitless Push-Pull Spectrum Defragmentation")
@@ -178,7 +173,7 @@ def main():
     p_route.add_argument("--power", type=optical_power, default=0.0)
 
     # simulate
-    p_sim = subparsers.add_parser("simulate", help="Run dynamic traffic simulation")
+    p_sim = subparsers.add_parser("simulate", help="Estimate blocked and accepted traffic from offered load")
     p_sim.add_argument("--topology", default=DEFAULT_TOPOLOGY)
     p_sim.add_argument("--load", type=offered_load, default=65.0)
     p_sim.add_argument("--requests", type=request_count, default=1000)
