@@ -45,7 +45,7 @@ def optical_power(value: str) -> float:
     return number
 
 def load_topology(path: str) -> Dict[str, Any]:
-    with open(path, 'r') as f:
+    with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 def shortest_fiber_path(topology, source, target):
@@ -204,13 +204,10 @@ def main():
         "protect": cmd_protect,
         "topology": cmd_topology,
     }
-    if args.command == "route":
-        try:
-            cmd_route(args)
-        except (KeyError, TypeError, ValueError, OSError) as exc:
-            parser.error(str(exc))
-    else:
+    try:
         cmds[args.command](args)
+    except (KeyError, TypeError, ValueError, OSError) as exc:
+        parser.error(str(exc))
 
 if __name__ == "__main__":
     main()

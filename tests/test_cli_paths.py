@@ -122,3 +122,18 @@ class CliPathsTest(unittest.TestCase):
             self.assertIn("No feasible modulation", result.stderr)
             self.assertIn("12000.0 km", result.stderr)
             self.assertNotIn("Selected Modulation", result.stdout)
+
+    def test_file_based_commands_reject_missing_and_invalid_json_before_output(self):
+        with tempfile.TemporaryDirectory() as work:
+            Path(work, "bad.json").write_text('{"name":', encoding="utf-8")
+            for command in ("route", "simulate", "topology"):
+                for path, diagnostic in (("missing.json", "missing.json"), ("bad.json", "Expecting value")):
+                    with self.subTest(command=command, path=path):
+                        result = subprocess.run(
+                            [sys.executable, str(CLI), command, "--topology", path],
+                            cwd=work, capture_output=True, text=True, timeout=10,
+                        )
+                        self.assertEqual(result.returncode, 2, result.stderr)
+                        self.assertIn(diagnostic, result.stderr)
+                        self.assertNotIn("Traceback", result.stderr)
+                        self.assertEqual(result.stdout, "")
