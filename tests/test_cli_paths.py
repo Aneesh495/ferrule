@@ -137,3 +137,19 @@ class CliPathsTest(unittest.TestCase):
                         self.assertIn(diagnostic, result.stderr)
                         self.assertNotIn("Traceback", result.stderr)
                         self.assertEqual(result.stdout, "")
+
+    def test_route_rejects_ambiguous_node_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / "duplicates.json").write_text(json.dumps({
+                "nodes": [{"id": "A"}, {"id": "A"}, {"id": "B"}],
+                "links": [{"src": "A", "tgt": "B", "length_km": 80}],
+            }), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(CLI), "route", "--topology", "duplicates.json",
+                 "--source", "A", "--target", "B"],
+                cwd=work, capture_output=True, text=True, timeout=10,
+            )
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("Duplicate topology node: A", result.stderr)
+        self.assertEqual(result.stdout, "")
