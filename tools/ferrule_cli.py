@@ -50,7 +50,12 @@ def load_topology(path: str) -> Dict[str, Any]:
 
 def shortest_fiber_path(topology, source, target):
     """Find the shortest physical path in the topology's bidirectional spans."""
-    graph = {node['id']: [] for node in topology['nodes']}
+    graph = {}
+    for node in topology['nodes']:
+        node_id = node['id']
+        if node_id in graph:
+            raise ValueError(f"Duplicate topology node: {node_id}")
+        graph[node_id] = []
     for endpoint in (source, target):
         if endpoint not in graph:
             raise ValueError(f"Unknown topology node: {endpoint}")
