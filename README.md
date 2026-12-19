@@ -213,21 +213,21 @@ blocked count down. It does not sample events or measure service latency or link
 utilization.
 
 ### 3. Hitless Spectrum Defragmentation
-Inspect push-pull carrier retuning plans compacting active circuits to eliminate spectral fragmentation:
+Print a fixed example of push-pull carrier retuning. It does not inspect or retune a live circuit:
 
 ```bash
 python3 tools/ferrule_cli.py defrag
 ```
 
 ### 4. ITU-T G.709 Framing Diagnostics
-Inspect OTN digital wrapper parameters, FAS synchronization patterns, and GMP mapping states:
+Print a fixed example of OTN wrapper parameters, framing patterns, and GMP mapping. It does not decode a capture:
 
 ```bash
 python3 tools/ferrule_cli.py otn
 ```
 
 ### 5. Physical Fiber Cut & Protection Failover
-Simulate a fiber cut on link SCL to DEN and verify sub-50ms linear protection switching:
+Print a fixed example of a fiber cut on link SCL to DEN. The example timing is illustrative, not a simulation or a measured failover result:
 
 ```bash
 python3 tools/ferrule_cli.py protect

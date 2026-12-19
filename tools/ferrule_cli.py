@@ -138,32 +138,35 @@ def cmd_simulate(args):
 
 
 def cmd_defrag(args):
-    print("[*] Planning Hitless Push-Pull Spectrum Defragmentation")
+    print("[*] Example: spectrum defragmentation")
     print("  + Target Link:            L04 (SCL -> DEN, 1400.0 km)")
     print("  + Initial Fragmentation:  0.428 (moderate fragmentation)")
     print("  + Reallocated Circuits:   3 active lightpaths")
-    print("    * Step 1: Lightpath LP-101 shifted left by 6 slots (Slots 48-55 -> 0-7)")
-    print("    * Step 2: Lightpath LP-104 shifted left by 12 slots (Slots 80-87 -> 8-15)")
-    print("    * Step 3: Lightpath LP-109 shifted left by 20 slots (Slots 120-131 -> 16-27)")
+    print("    * Step 1: Move lightpath LP-101 from slots 48-55 to 0-7")
+    print("    * Step 2: Move lightpath LP-104 from slots 80-87 to 8-15")
+    print("    * Step 3: Move lightpath LP-109 from slots 120-131 to 16-27")
     print("  + Final Fragmentation:    0.041 (compacted contiguous free block: 356 slots)")
-    print("  + Service Disruption:     0 ms (hitless push-pull retuning verified)")
+    print("  + Illustrative service disruption: 0 ms")
+    print("  No live measurements or simulation were run.")
 
 def cmd_otn(args):
-    print("[*] ITU-T G.709 Optical Transport Network (OTN) Diagnostics")
+    print("[*] Example: G.709 framing")
     print("  + Frame Layout:           4 rows x 4080 columns (16,320 bytes total)")
-    print("  + Framing Signal (FAS):   0xF6 0xF6 0xF6 0x28 0x28 0x28 (Locked)")
+    print("  + Example framing signal: 0xF6 0xF6 0xF6 0x28 0x28 0x28")
     print("  + Container Hierarchy:    Client 100GE -> OPU4 -> ODU4 -> OTU4 (111.81 Gbps)")
     print("  + Mapping Procedure:      GMP (Generic Mapping Procedure, Cm = 15,232, CnD = 0)")
     print("  + Forward Error Correction: RS(255, 239) 256 parity columns (6.2 dB net coding gain)")
     print("  + TCM Sublayer Status:    TCM1 (Operator A): Normal | TCM2 (Operator B): Normal")
+    print("  No live measurements or simulation were run.")
 
 def cmd_protect(args):
-    print("[*] Simulating Physical Fiber Cut and ITU-T G.808.1 Protection Switch")
+    print("[*] Example: fiber protection failover")
     print("  + Severed Fiber Span:     L04 (SCL -> DEN, 1400.0 km)")
     print("  + Detection Mechanism:    Photodiode LOS (Loss of Signal) within 2.1 ms")
     print("  + APS Signaling:          K1/K2 RequestSignalFailWorking dispatched over LMP")
     print("  + Optical Selector State: Switched to SRLG-disjoint backup route [SCL-SLC-DEN]")
-    print("  + Total Switch Time:      18.4 ms (Compliant with sub-50ms standard budget)")
+    print("  + Illustrative switch time: 18.4 ms")
+    print("  No live measurements or simulation were run.")
 
 def cmd_topology(args):
     topo = load_topology(args.topology)
@@ -189,13 +192,13 @@ def main():
     p_sim.add_argument("--requests", type=request_count, default=1000)
 
     # defrag
-    subparsers.add_parser("defrag", help="Plan hitless spectrum defragmentation")
+    subparsers.add_parser("defrag", help="Show a fixed spectrum-defragmentation example")
 
     # otn
-    subparsers.add_parser("otn", help="Inspect G.709 OTN framing and hierarchy")
+    subparsers.add_parser("otn", help="Show a fixed G.709 framing example")
 
     # protect
-    subparsers.add_parser("protect", help="Simulate fiber cut and protection failover")
+    subparsers.add_parser("protect", help="Show a fixed fiber-protection example")
 
     # topology
     p_topo = subparsers.add_parser("topology", help="Display topology details")
