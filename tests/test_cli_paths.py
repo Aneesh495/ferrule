@@ -86,6 +86,17 @@ class CliPathsTest(unittest.TestCase):
                     self.assertNotIn("Traceback", output.stderr)
                     self.assertEqual(output.stdout, "")
 
+    def test_route_reports_optical_model_overflow_without_a_traceback(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = subprocess.run(
+                [sys.executable, str(CLI), "route", "--power=1100"],
+                cwd=work, capture_output=True, text=True, check=False, timeout=10,
+            )
+        self.assertEqual(output.returncode, 2, output.stdout + output.stderr)
+        self.assertIn("outside the optical model's numerical range", output.stderr)
+        self.assertNotIn("Traceback", output.stderr)
+        self.assertEqual(output.stdout, "")
+
     def test_route_accepts_fractional_bitrate_and_negative_dbm(self):
         with tempfile.TemporaryDirectory() as work:
             output = subprocess.run(
