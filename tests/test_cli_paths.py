@@ -156,6 +156,42 @@ class CliPathsTest(unittest.TestCase):
                         self.assertNotIn("Traceback", result.stderr)
                         self.assertEqual(result.stdout, "")
 
+    def test_topology_rejects_bad_links_even_when_not_displayed(self):
+        nodes = [{"id": "A"}, {"id": "B"}]
+        valid = {"src": "A", "tgt": "B", "length_km": 80}
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp, "topology.json")
+            cases = [
+                (nodes, {**valid, "tgt": "UNKNOWN"}, "invalid endpoints or length"),
+                (nodes, {**valid, "length_km": -1}, "invalid endpoints or length"),
+                (nodes + [{"id": "A"}], valid, "Duplicate topology node"),
+            ]
+            for vertices, link, diagnostic in cases:
+                path.write_text(json.dumps({"nodes": vertices, "links": [valid] * 12 + [link]}),
+                                encoding="utf-8")
+                with self.subTest(link=link, diagnostic=diagnostic):
+                    result = subprocess.run(
+                        [sys.executable, str(CLI), "topology", "--topology", str(path)],
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn(diagnostic, result.stderr)
+                    self.assertEqual(result.stdout, "")
+
+    def test_topology_accepts_the_same_length_format_as_route(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp, "topology.json")
+            path.write_text(json.dumps({
+                "nodes": [{"id": "A"}, {"id": "B"}],
+                "links": [{"src": "A", "tgt": "B", "length_km": "80.25", "srlgs": [7]}],
+            }), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(CLI), "topology", "--topology", str(path)],
+                capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("80.2 km, SRLGs: [7]", result.stdout)
+
     def test_route_rejects_requests_larger_than_the_entire_grid(self):
         result = subprocess.run(
             [sys.executable, str(CLI), "route", "--source", "SEA", "--target", "SCL",
