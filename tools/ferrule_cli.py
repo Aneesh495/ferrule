@@ -48,24 +48,35 @@ def load_topology(path: str) -> Dict[str, Any]:
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
-def shortest_fiber_path(topology, source, target):
-    """Find the shortest physical path in the topology's bidirectional spans."""
-    graph = {}
+def validate_topology(topology):
+    nodes = {}
     for node in topology['nodes']:
         node_id = node['id']
-        if node_id in graph:
+        if not isinstance(node_id, str) or not node_id:
+            raise ValueError("Topology node IDs must be nonempty strings")
+        if node_id in nodes:
             raise ValueError(f"Duplicate topology node: {node_id}")
-        graph[node_id] = []
+        nodes[node_id] = []
+    links = []
+    for link in topology['links']:
+        left, right = link['src'], link['tgt']
+        length = float(link['length_km'])
+        if left not in nodes or right not in nodes or not math.isfinite(length) or length <= 0:
+            raise ValueError("A topology link has invalid endpoints or length")
+        links.append({**link, 'length_km': length})
+    return nodes, links
+
+
+def shortest_fiber_path(topology, source, target):
+    """Find the shortest physical path in the topology's bidirectional spans."""
+    graph, links = validate_topology(topology)
     for endpoint in (source, target):
         if endpoint not in graph:
             raise ValueError(f"Unknown topology node: {endpoint}")
     if source == target:
         raise ValueError("Source and target must be different nodes")
-    for link in topology['links']:
-        left, right = link['src'], link['tgt']
-        length = float(link['length_km'])
-        if left not in graph or right not in graph or not math.isfinite(length) or length <= 0:
-            raise ValueError("A topology link has invalid endpoints or length")
+    for link in links:
+        left, right, length = link['src'], link['tgt'], link['length_km']
         graph[left].append((right, length))
         graph[right].append((left, length))
 
@@ -169,9 +180,8 @@ def cmd_protect(args):
     print("  No live measurements or simulation were run.")
 
 def cmd_topology(args):
-    topo = load_topology(args.topology)
-    node_ids = [n['id'] for n in topo['nodes']]
-    print(TerminalVisualizer.render_ascii_topology(node_ids, topo['links']))
+    nodes, links = validate_topology(load_topology(args.topology))
+    print(TerminalVisualizer.render_ascii_topology(list(nodes), links))
 
 def main():
     parser = argparse.ArgumentParser(description="Ferrule: Optical Transport Network & DWDM Routing Engine")
