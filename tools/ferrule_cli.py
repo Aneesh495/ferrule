@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from typing import List, Dict, Any
 
-from engine.bridge import OpticalPhysicsBridge, ModulationBridge
+from engine.bridge import CBAND_SLOTS, OpticalPhysicsBridge, ModulationBridge
 from tools.visualizer import TerminalVisualizer
 
 DEFAULT_TOPOLOGY = Path(__file__).resolve().parents[1] / "data" / "nsfnet.json"
@@ -102,6 +102,11 @@ def cmd_route(args):
             f"{path_km:.1f} km, estimated GSNR {gsnr_db:.2f} dB"
         )
     slots = ModulationBridge.required_slots(bitrate, mod_scheme)
+    if slots > CBAND_SLOTS:
+        raise ValueError(f"{src} -> {tgt} requires {slots} slots; the C-band grid has {CBAND_SLOTS}")
+    # Keep the example offset when it fits, otherwise move the block left.
+    start = min(120, CBAND_SLOTS - slots)
+    spectrum = [True] * start + [False] * slots + [True] * (CBAND_SLOTS - start - slots)
 
     print(f"[*] Estimating optical requirements for {src} -> {tgt} ({bitrate:.1f} Gbps)")
     print(f"  + Shortest fiber path:   {' -> '.join(path)}")
@@ -112,7 +117,7 @@ def cmd_route(args):
     print(f"  + Spectrum Requirement:  {slots} contiguous 12.5 GHz slots ({slots * 12.5:.1f} GHz bandwidth)")
     print(f"  + Center Frequency:      193.414 THz (1550.0 nm reference)")
     print("  + Backup Route:          Not evaluated by this estimate")
-    print("\n" + TerminalVisualizer.render_spectrum_heatmap([True] * 120 + [False] * slots + [True] * (264 - slots)))
+    print("\n" + TerminalVisualizer.render_spectrum_heatmap(spectrum))
 
 def cmd_simulate(args):
     topo = load_topology(args.topology)

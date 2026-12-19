@@ -138,6 +138,26 @@ class CliPathsTest(unittest.TestCase):
                         self.assertNotIn("Traceback", result.stderr)
                         self.assertEqual(result.stdout, "")
 
+    def test_route_rejects_requests_larger_than_the_entire_grid(self):
+        result = subprocess.run(
+            [sys.executable, str(CLI), "route", "--source", "SEA", "--target", "SCL",
+             "--bitrate", "40000"], capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("requires 461 slots; the C-band grid has 384", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_route_can_render_an_exactly_full_grid(self):
+        result = subprocess.run(
+            [sys.executable, str(CLI), "route", "--source", "SEA", "--target", "SCL",
+             "--bitrate", "33350"], capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("384 contiguous", result.stdout)
+        rows = [line for line in result.stdout.splitlines() if line.startswith("  |")]
+        self.assertEqual(len(rows), 4)
+        self.assertTrue(all(line.split("|")[1] == "@" * 64 for line in rows), rows)
+
     def test_route_rejects_ambiguous_node_names(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
