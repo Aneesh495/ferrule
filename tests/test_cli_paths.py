@@ -12,6 +12,24 @@ CLI = Path(__file__).resolve().parents[1] / "tools" / "ferrule_cli.py"
 
 
 class CliPathsTest(unittest.TestCase):
+    def test_example_reports_do_not_claim_runtime_verification(self):
+        cases = {
+            "defrag": ("Example: spectrum defragmentation", "Illustrative service disruption"),
+            "otn": ("Example: G.709 framing", "Example framing signal"),
+            "protect": ("Example: fiber protection failover", "Illustrative switch time"),
+        }
+        with tempfile.TemporaryDirectory() as work:
+            for command, statements in cases.items():
+                with self.subTest(command=command):
+                    result = subprocess.run(
+                        [sys.executable, str(CLI), command], cwd=work,
+                        capture_output=True, text=True, check=False, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    for statement in statements:
+                        self.assertIn(statement, result.stdout)
+                    self.assertIn("No live measurements or simulation were run.", result.stdout)
+
     def test_bundled_default_is_independent_of_working_directory(self):
         with tempfile.TemporaryDirectory() as work:
             output = subprocess.run(
