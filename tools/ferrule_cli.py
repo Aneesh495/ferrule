@@ -105,7 +105,12 @@ def cmd_route(args):
     path_km, path, num_spans = shortest_fiber_path(topo, src, tgt)
     num_roadms = len(path) - 2
 
-    gsnr_db = OpticalPhysicsBridge.evaluate_gsnr_db(path_km, num_spans, num_roadms, args.power)
+    try:
+        gsnr_db = OpticalPhysicsBridge.evaluate_gsnr_db(path_km, num_spans, num_roadms, args.power)
+    except OverflowError as exc:
+        raise ValueError("Route parameters are outside the optical model's numerical range") from exc
+    if not math.isfinite(gsnr_db):
+        raise ValueError("Route parameters are outside the optical model's numerical range")
     mod_scheme = ModulationBridge.select_best_modulation(path_km, gsnr_db)
     if mod_scheme is None:
         raise ValueError(
