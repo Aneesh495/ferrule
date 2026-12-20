@@ -64,7 +64,10 @@ def validate_topology(topology):
     links = []
     for link in topology['links']:
         left, right = link['src'], link['tgt']
-        length = float(link['length_km'])
+        raw_length = link['length_km']
+        if isinstance(raw_length, bool):
+            raise ValueError("Topology link length_km must be a number, not a boolean")
+        length = float(raw_length)
         if left not in nodes or right not in nodes or not math.isfinite(length) or length <= 0:
             raise ValueError("A topology link has invalid endpoints or length")
         links.append({**link, 'length_km': length})
