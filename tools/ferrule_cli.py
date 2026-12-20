@@ -49,6 +49,10 @@ def load_topology(path: str) -> Dict[str, Any]:
         return json.load(f)
 
 def validate_topology(topology):
+    if not isinstance(topology, dict) or not all(
+        isinstance(topology.get(key), list) for key in ('nodes', 'links')
+    ):
+        raise ValueError("Topology must contain nodes and links arrays")
     nodes = {}
     for node in topology['nodes']:
         node_id = node['id']
@@ -137,7 +141,11 @@ def cmd_route(args):
 
 def cmd_simulate(args):
     topo = load_topology(args.topology)
-    print(f"[*] Analytic traffic estimate for {topo['name']}")
+    validate_topology(topo)
+    name = topo.get('name')
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("Topology name must be a nonempty string")
+    print(f"[*] Analytic traffic estimate for {name}")
     print(f"  + Offered load:               {args.load:.1f} Erlangs")
     print(f"  + Total Demands Offered:      {args.requests}")
 
