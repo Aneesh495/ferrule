@@ -66,6 +66,31 @@ class CliPathsTest(unittest.TestCase):
         self.assertEqual(output.returncode, 0, output.stderr)
         self.assertIn("Custom network", output.stdout)
 
+    def test_estimate_rejects_invalid_topology_before_printing_results(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp, "invalid.json")
+            cases = (
+                ({"nodes": [], "links": []}, "Topology name must be a nonempty string"),
+                ({"name": " ", "nodes": [], "links": []}, "Topology name must be a nonempty string"),
+                ({"name": "Broken network"}, "Topology must contain nodes and links arrays"),
+                ({"name": "Broken network", "nodes": {}, "links": []},
+                 "Topology must contain nodes and links arrays"),
+                ({"name": "Broken network", "nodes": [{"id": "A"}],
+                  "links": [{"src": "A", "tgt": "B", "length_km": 80}]},
+                 "invalid endpoints or length"),
+            )
+            for topology, diagnostic in cases:
+                with self.subTest(topology=topology):
+                    path.write_text(json.dumps(topology), encoding="utf-8")
+                    result = subprocess.run(
+                        [sys.executable, str(CLI), "simulate", "--topology", str(path)],
+                        cwd=temp, capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn(diagnostic, result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertEqual(result.stdout, "")
+
     def test_route_validates_numeric_inputs_before_model_execution(self):
         with tempfile.TemporaryDirectory() as work:
             for flag, value, diagnostic in (
