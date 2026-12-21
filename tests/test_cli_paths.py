@@ -94,6 +94,24 @@ class CliPathsTest(unittest.TestCase):
                     self.assertNotIn("Traceback", result.stderr)
                     self.assertEqual(result.stdout, "")
 
+    def test_out_of_range_link_length_is_a_clean_cli_error(self):
+        with tempfile.TemporaryDirectory() as work:
+            layout = Path(work, "out-of-range.json")
+            layout.write_text(json.dumps({
+                "name": "Example", "nodes": [{"id": "A"}, {"id": "B"}],
+                "links": [{"src": "A", "tgt": "B", "length_km": 10**400}],
+            }), encoding="utf-8")
+            for command in ("simulate", "topology"):
+                with self.subTest(command=command):
+                    result = subprocess.run(
+                        [sys.executable, str(CLI), command, "--topology", str(layout)],
+                        cwd=work, capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn("invalid endpoints or length", result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertEqual(result.stdout, "")
+
     def test_route_validates_numeric_inputs_before_model_execution(self):
         with tempfile.TemporaryDirectory() as work:
             for flag, value, diagnostic in (
