@@ -8,22 +8,23 @@ class TerminalVisualizer:
     @staticmethod
     def render_spectrum_heatmap(slots: List[bool], width: int = 64) -> str:
         """Renders 384 C-band 12.5 GHz slots as an ASCII block heatmap."""
-        total = len(slots)
+        if len(slots) != 384:
+            raise ValueError("C-band heatmap requires exactly 384 slots")
+        if not isinstance(width, int) or isinstance(width, bool) or not 1 <= width <= 96:
+            raise ValueError("Heatmap width must be an integer from 1 to 96")
         lines = []
         lines.append("  [Optical C-Band Flexible Grid: 191.325 THz to 196.100 THz (384 x 12.5 GHz slots)]")
         lines.append("  " + "=" * (width + 2))
         
-        chunk_size = total // 4  # 4 rows of 96 slots
         for row in range(4):
             start = row * 96
             end = start + 96
             row_slots = slots[start:end]
             row_chars = []
             # Compress 96 slots into width characters
-            slots_per_char = 96 / width
             for i in range(width):
-                s_idx = int(i * slots_per_char)
-                e_idx = int((i + 1) * slots_per_char)
+                s_idx = i * 96 // width
+                e_idx = (i + 1) * 96 // width
                 slice_slots = row_slots[s_idx:e_idx]
                 free_ratio = sum(slice_slots) / max(len(slice_slots), 1)
                 if free_ratio == 1.0:
