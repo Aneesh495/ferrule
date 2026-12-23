@@ -46,7 +46,10 @@ class TerminalVisualizer:
 
     @staticmethod
     def render_link_utilization_bar(link_id: str, src: str, tgt: str, used_slots: int, total_slots: int = 384) -> str:
-        ratio = used_slots / max(total_slots, 1)
+        if (type(used_slots) is not int or type(total_slots) is not int
+                or total_slots <= 0 or not 0 <= used_slots <= total_slots):
+            raise ValueError("Slot counts must satisfy 0 <= used_slots <= total_slots, with positive total_slots")
+        ratio = used_slots / total_slots
         bar_len = 30
         filled = int(ratio * bar_len)
         bar = "#" * filled + "-" * (bar_len - filled)
