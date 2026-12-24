@@ -80,22 +80,24 @@ class Lexer:
 
             # String literal
             if c == '"':
-                start_col = self.col
+                start_line, start_col = self.line, self.col
                 self.pos += 1
                 self.col += 1
                 buf = []
                 while self.pos < self.length and self.source[self.pos] != '"':
                     if self.source[self.pos] == '\\' and self.pos + 1 < self.length:
                         self.pos += 1
-                        buf.append(self.source[self.pos])
-                    else:
-                        buf.append(self.source[self.pos])
+                        self.col += 1
+                    if self.source[self.pos] == '\n':
+                        raise ValueError(f"Unterminated string at {start_line}:{start_col}")
+                    buf.append(self.source[self.pos])
                     self.pos += 1
                     self.col += 1
-                if self.pos < self.length and self.source[self.pos] == '"':
-                    self.pos += 1
-                    self.col += 1
-                tokens.append(Token('STRING', ''.join(buf), self.line, start_col))
+                if self.pos == self.length:
+                    raise ValueError(f"Unterminated string at {start_line}:{start_col}")
+                self.pos += 1
+                self.col += 1
+                tokens.append(Token('STRING', ''.join(buf), start_line, start_col))
                 continue
 
             # Multi-character or single-character operators
