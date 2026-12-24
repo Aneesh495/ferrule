@@ -17,6 +17,18 @@ class TestCurryRuntime(unittest.TestCase):
         self.assertIn("PIPE", token_types)
         self.assertIn("NUMBER", token_types)
 
+    def test_lexer_rejects_unterminated_strings(self):
+        for source in ('x = "unfinished', 'x = "unfinished\\', 'x = "first\nsecond'):
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(ValueError, "Unterminated string at 1:5"):
+                    Lexer(source).tokenize()
+
+    def test_lexer_tracks_escaped_character_columns(self):
+        tokens = Lexer(r'"a\"b" x').tokenize()
+        self.assertEqual((tokens[0].type, tokens[0].value, tokens[0].col),
+                         ('STRING', 'a"b', 1))
+        self.assertEqual((tokens[1].value, tokens[1].line, tokens[1].col), ('x', 1, 8))
+
     def test_parser_data_declaration(self):
         code = "module Test where\ndata TrafficLight = Stop | Caution | Go"
         tokens = Lexer(code).tokenize()
