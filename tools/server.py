@@ -3,10 +3,11 @@ Allows external SDN controllers (e.g. ONOS) to request dynamic lightpath provisi
 """
 
 import json
+import math
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from typing import Dict, Any
 
-from engine.bridge import OpticalPhysicsBridge, ModulationBridge
+from engine.bridge import CBAND_SLOTS, OpticalPhysicsBridge, ModulationBridge
 
 class FerruleRpcHandler(BaseHTTPRequestHandler):
     def _send_json(self, status_code: int, data: Dict[str, Any]):
@@ -35,12 +36,26 @@ class FerruleRpcHandler(BaseHTTPRequestHandler):
             body = self.rfile.read(content_length)
             try:
                 req = json.loads(body.decode("utf-8"))
-                dist_km = float(req.get("distance_km", 1000.0))
-                bitrate = float(req.get("bitrate_gbps", 200.0))
+                distance = req.get("distance_km", 1000.0)
+                rate = req.get("bitrate_gbps", 200.0)
+                if isinstance(distance, bool) or isinstance(rate, bool):
+                    raise ValueError("distance and bitrate must be finite positive numbers")
+                dist_km, bitrate = float(distance), float(rate)
+                if not all(math.isfinite(v) and v > 0 for v in (dist_km, bitrate)):
+                    raise ValueError("distance and bitrate must be finite positive numbers")
+                if dist_km > max(f["max_reach"] for f in ModulationBridge.FORMATS.values()):
+                    self._send_json(422, {"error": "No feasible modulation"})
+                    return
                 spans = max(1, int(dist_km / 80.0))
                 gsnr = OpticalPhysicsBridge.evaluate_gsnr_db(dist_km, spans, 4, 0.0)
-                mod = ModulationBridge.select_best_modulation(dist_km, gsnr) or "DP-BPSK"
+                mod = ModulationBridge.select_best_modulation(dist_km, gsnr)
+                if mod is None:
+                    self._send_json(422, {"error": "No feasible modulation"})
+                    return
                 slots = ModulationBridge.required_slots(bitrate, mod)
+                if slots > CBAND_SLOTS:
+                    self._send_json(422, {"error": "Insufficient spectrum capacity"})
+                    return
                 self._send_json(200, {
                     "status": "PROVISIONED",
                     "distance_km": dist_km,
