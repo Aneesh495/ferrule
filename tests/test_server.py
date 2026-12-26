@@ -40,3 +40,27 @@ class RouteTest(unittest.TestCase):
         code, data = self.request({"distance_km": 100, "bitrate_gbps": 100})
         self.assertEqual(code, 200, data)
         self.assertTrue(2 <= data["slots_allocated"] <= 384)
+
+
+    def request_raw(self, body, content_length=None):
+        handler = object.__new__(FerruleRpcHandler)
+        handler.path = "/api/v1/route"
+        handler.headers = {"Content-Length": str(len(body) if content_length is None else content_length)}
+        handler.rfile = io.BytesIO(body)
+        answers = []
+        handler._send_json = lambda code, data: answers.append((code, data))
+        handler.do_POST()
+        self.assertEqual(len(answers), 1)
+        return answers[0]
+
+    def test_non_object_json_is_rejected(self):
+        code, data = self.request_raw(b"[]")
+        self.assertEqual(code, 400, data)
+        self.assertEqual(data["error"], "request body must be a JSON object")
+
+    def test_invalid_content_length_is_rejected(self):
+        for value in ("abc", "-1"):
+            with self.subTest(value=value):
+                code, data = self.request_raw(b"{}", content_length=value)
+                self.assertEqual(code, 400, data)
+                self.assertEqual(data["error"], "Content-Length must be a non-negative integer")
