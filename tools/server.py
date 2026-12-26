@@ -32,10 +32,20 @@ class FerruleRpcHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == "/api/v1/route":
-            content_length = int(self.headers.get("Content-Length", 0))
+            raw_length = self.headers.get("Content-Length", "0")
+            try:
+                content_length = int(raw_length)
+            except (TypeError, ValueError):
+                self._send_json(400, {"error": "Content-Length must be a non-negative integer"})
+                return
+            if content_length < 0:
+                self._send_json(400, {"error": "Content-Length must be a non-negative integer"})
+                return
             body = self.rfile.read(content_length)
             try:
                 req = json.loads(body.decode("utf-8"))
+                if not isinstance(req, dict):
+                    raise ValueError("request body must be a JSON object")
                 distance = req.get("distance_km", 1000.0)
                 rate = req.get("bitrate_gbps", 200.0)
                 if isinstance(distance, bool) or isinstance(rate, bool):
