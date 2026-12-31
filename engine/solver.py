@@ -26,11 +26,15 @@ class Substitution:
         self.mapping: Dict[LogicVariable, Any] = mapping or {}
 
     def apply(self, term: Any) -> Any:
-        if isinstance(term, LogicVariable):
-            if term in self.mapping:
-                return self.apply(self.mapping[term])
-            return term
-        elif isinstance(term, list):
+        # Follow variable aliases iteratively; structural recursion is reserved
+        # for the actual term structure, not the depth of a substitution chain.
+        visited = set()
+        while isinstance(term, LogicVariable) and term in self.mapping:
+            if term in visited:
+                raise ValueError("Cyclic logical variable substitution")
+            visited.add(term)
+            term = self.mapping[term]
+        if isinstance(term, list):
             return [self.apply(item) for item in term]
         elif isinstance(term, tuple):
             return tuple(self.apply(item) for item in term)
