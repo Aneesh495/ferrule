@@ -6,7 +6,7 @@ from engine.lexer import Lexer
 from engine.parser import Parser
 from engine.typecheck import TypeChecker
 from engine.machine import AbstractMachine
-from engine.solver import LogicVariable, ConstraintSolver
+from engine.solver import LogicVariable, ConstraintSolver, Substitution
 
 class TestCurryRuntime(unittest.TestCase):
     def test_lexer_tokenization(self):
@@ -57,6 +57,16 @@ class TestCurryRuntime(unittest.TestCase):
         subst = ConstraintSolver.unify(var_x, 42)
         self.assertIsNotNone(subst)
         self.assertEqual(subst.apply(var_x), 42)
+
+    def test_long_variable_alias_chain_resolves_without_recursion(self):
+        variables = [LogicVariable(f"alias{i}") for i in range(2500)]
+        mapping = dict(zip(variables, variables[1:]))
+        mapping[variables[-1]] = 42
+        subst = Substitution(mapping)
+        self.assertEqual(subst.apply(variables[0]), 42)
+        self.assertEqual(subst.apply([variables[0], (variables[1000],)]),
+                         [42, (42,)])
+        self.assertIsNone(ConstraintSolver.unify(variables[0], 43, subst))
 
 if __name__ == "__main__":
     unittest.main()
