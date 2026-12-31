@@ -58,6 +58,11 @@ class TestCurryRuntime(unittest.TestCase):
         self.assertIsNotNone(subst)
         self.assertEqual(subst.apply(var_x), 42)
 
+    def test_cyclic_alias_mapping_is_rejected(self):
+        a, b = LogicVariable("a"), LogicVariable("b")
+        with self.assertRaisesRegex(ValueError, "Cyclic logical variable substitution"):
+            Substitution({a: b, b: a}).apply(a)
+
     def test_long_variable_alias_chain_resolves_without_recursion(self):
         variables = [LogicVariable(f"alias{i}") for i in range(2500)]
         mapping = dict(zip(variables, variables[1:]))
